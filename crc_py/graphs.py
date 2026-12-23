@@ -1,6 +1,7 @@
 from typing import Tuple
 import json
 from collections.abc import Iterator
+from itertools import product
 
 from .parser import Parser, Course, CourseConjunction, CourseDisjunction, AdjoinCourse, AtomicCourse
 
@@ -60,12 +61,14 @@ def possible_paths(dependencies: AdjacencyList, course: Course) -> Iterator[set[
             yield set()
         case _:
             for course_deps in possible_path(dep):
-                ret: set[str] = set()
-                for crs in course_deps:
-                    for tdeps in possible_paths(dependencies, crs):
-                        ret.add(crs.code())
+                alternatives = [
+                    list(possible_paths(dependencies, crs)) for crs in course_deps
+                ]
+                for combo in product(*alternatives):
+                    ret: set[str] = {crs.code() for crs in course_deps}
+                    for tdeps in combo:
                         ret.update(tdeps)
-                yield ret
+                    yield ret
 
 
 def show(code, sep, parser, deps):
